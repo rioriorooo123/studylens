@@ -1,0 +1,7 @@
+Illustrative teaching example (FICTIONAL; not a real study)
+
+Objective: We investigated cytokine signaling in microglia during a simulated inflammation task.
+Methods: The classroom experiment used a mock cohort of 48 participants. No human participants were actually recruited.
+Results: In the simulated data, we observed increased cytokine expression in the example condition.
+Limitations: The small sample and synthetic data cannot establish biological conclusions.
+This example is a demonstration of text navigation, not medical evidence.
