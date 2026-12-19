@@ -1,47 +1,62 @@
 # StudyLens 🔬
 
-**A free, local-first, source-grounded reading companion for scientific papers.**
+**Understand the paper. Keep the evidence.**
 
-StudyLens is an early-stage open-source project that helps students find terminology, identify passages worth reading closely, and generate recall prompts without pretending that an algorithm has verified a scientific claim.
+StudyLens is an early-stage, free, open-source, local-first research-reading companion. It helps students navigate dense scientific writing with exact source passages, a terminology glossary, and recall questions—without pretending a keyword detector can validate research.
 
-## What works in v0.1
+[![Tests](https://github.com/rioriorooo123/studylens/actions/workflows/tests.yml/badge.svg)](https://github.com/rioriorooo123/studylens/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Local-first](https://img.shields.io/badge/Processing-local--first-purple)
 
-- Local TXT and Markdown reading (Python standard library)
-- Optional local PDF extraction with PyMuPDF
-- Optional Streamlit web interface
-- Verbatim quotes with source-character offsets for auditability
-- Keyword-based highlighting of research questions, methods, findings and limitations
-- An editable built-in scientific glossary and source-grounded recall questions
-- JSON output, no network requests, no account, no API keys
-- Automated tests
+> **Status: v0.1 prototype.** The current release uses transparent keyword rules, **not** a language model. It does **not** write intelligent paper summaries, evaluate study quality, validate citations, or check scientific claims. Our [roadmap](#roadmap) describes future directions, not shipped features.
 
-**What this version does NOT do:** It does not generate paraphrased explanations, evaluate scientific validity, retrieve citations, synthesize research or provide reliable automated evidence grading. Section labels are best-effort keyword matches and may be wrong. PDF character offsets refer to the extracted text, not PDF coordinates. Scanned/image-only PDFs require OCR, which is not bundled. Check the paper itself before relying on a claim.
+## Why StudyLens?
 
-## Install
+Scientific articles often bury the meaning under unfamiliar terminology and dense methods sections. StudyLens aims to make the reading process manageable for students—including learners who benefit from chunked text, explicit terminology, and self-testing—while keeping original passages visible so the student can judge them for themselves.
 
-Use Python 3.10+ in a virtual environment:
+## What it does today
+
+- **Local text input:** TXT or Markdown, plus optional PDF extraction via PyMuPDF.
+- **Passage finder:** groups verbatim excerpts under research question, methods, findings, and limitations using **simple keyword matching**.
+- **Glossary lookup:** explains scientific terms from an extensible built-in glossary.
+- **Recall prompts:** generates source-linked open-ended questions without inventing answers.
+- **Transparent export:** outputs a JSON report with exact character offsets for text passages.
+- **Optional web UI:** run an accessible starting-point interface with Streamlit.
+- **No mandatory AI subscription or API key.**
+
+## Quick demo
+
+The sample is **fictional educational text, not a real study**.
+
+**Source passage:**
+> Methods: The classroom experiment used a mock cohort of 48 participants. No human participants were actually recruited.
+
+StudyLens can flag that quote under **Methods**, explain **cohort** as “a group of participants followed or studied together,” and generate a question such as *“In your own words, what does this methods passage say?”* It does **not** infer that the example is scientifically valid.
+
+[See the sample text](examples/sample-paper.txt) · [View the CLI](studylens/cli.py) · [Explore the current UI](studylens/app.py)
+
+## Install and run
+
+Requires **Python 3.10+**. Run these commands from the repository folder.
 
 ```bash
+git clone https://github.com/rioriorooo123/studylens.git
+cd studylens
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-python -m pip install -e '.[pdf,ui,test]'
+python -m pip install -e ".[pdf,ui,test]"
 ```
 
-For text-only CLI usage with no optional dependencies:
+Analyze the example:
 
 ```bash
-python -m pip install -e .
 studylens examples/sample-paper.txt
-```
-
-To save JSON:
-
-```bash
 studylens examples/sample-paper.txt --output report.json
 ```
 
-Launch the local interface:
+Launch the optional local interface:
 
 ```bash
 python -m streamlit run studylens/app.py
@@ -53,20 +68,38 @@ Run tests:
 python -m pytest
 ```
 
-## Privacy and limitations
+If you only need TXT/Markdown command-line analysis, `pip install -e .` works without the optional packages.
 
-StudyLens processes local files; no upload or outbound API is required by the application. Install dependencies from trusted package sources. Uploaded files in the Streamlit UI are written to a temporary directory for processing and removed after extraction. Avoid putting confidential papers or personal records in public GitHub issues or commits. No real user data, private conversations, personal avatars, or private AI companion configuration is included.
+## What the results mean
+
+| Feature | How it works | Important caveat |
+| --- | --- | --- |
+| Passage finder | Matches keywords in extracted text | A match **is not** evidence of correct scientific interpretation |
+| Glossary | Looks up a small built-in dictionary | Unknown terms won't be explained |
+| Recall prompts | Quotes a matching passage and asks for a paraphrase | Does not grade or validate answers |
+| PDF import | Extracts selectable text with PyMuPDF | Scanned PDFs need OCR, which isn't included |
+| Character offsets | Locates quotes within extracted source text | These are **not** PDF page coordinates |
+
+## Privacy
+
+The application is designed to process documents locally without sending them to a hosted AI model. The optional dependencies may still need to be installed from package indexes. Uploads in the Streamlit interface are temporarily written for extraction and then removed. Do **not** upload personal, confidential, or copyrighted full papers to public GitHub issues.
+
+No private conversations, personal AI assistant configuration, medical records, or user-specific data are included in this repository.
 
 ## Roadmap
 
-1. Better PDF text segmentation and page-level citations.
-2. User-editable glossary, learning level and accessibility controls.
-3. Optional offline LLM explanations with strict citation checks, clearly separated from source quotes.
-4. Accessible read-aloud and keyboard-first UI.
-5. Import/export of flashcards and local progress.
+- [ ] More reliable PDF segmentation with page-level source references.
+- [ ] User-editable glossaries and adjustable reading difficulty.
+- [ ] Optional **offline** explanations with explicit quotations and citation checks.
+- [ ] Keyboard-first navigation, accessibility improvements and optional read-aloud.
+- [ ] Flashcard export and local study progress.
 
-Contributions focused on accessibility, test cases, scientific precision, and documentation are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to help? See the [contribution guide](CONTRIBUTING.md) and [proposed beginner-friendly tasks](https://github.com/rioriorooo123/studylens/issues).
+
+## Contributing
+
+Bug reports, accessible-design feedback, tests for messy scientific prose, and clearer documentation are welcome. Contributions should keep source claims distinct from generated or heuristic output. The example data must remain fictional or openly licensed.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
