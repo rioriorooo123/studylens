@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 from .core import report
+from .glossary import load_glossary
 
 
 def read_document(path: Path) -> str:
@@ -23,9 +24,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Offline, source-grounded reading assistant")
     parser.add_argument("file", type=Path, help="A local TXT, Markdown or PDF document")
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
+    parser.add_argument("--glossary", type=Path, help="Optional local JSON glossary")
     args = parser.parse_args(argv)
     try:
-        result = report(read_document(args.file))
+        custom = load_glossary(args.glossary) if args.glossary is not None else None
+        result = report(read_document(args.file), custom)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(2, f"studylens: {exc}\n")
     output = json.dumps(result, indent=2, ensure_ascii=False)
