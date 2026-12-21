@@ -74,9 +74,9 @@ def extract_passages(text: str, per_category: int = 3) -> list[Passage]:
     return found
 
 
-def glossary_matches(text: str) -> dict[str, str]:
+def glossary_matches(text: str, custom_glossary: dict[str, str] | None = None) -> dict[str, str]:
     lower = text.casefold()
-    return {term: meaning for term, meaning in GLOSSARY.items()
+    return {term: meaning for term, meaning in {**GLOSSARY, **(custom_glossary or {})}.items()
             if re.search(r"\b" + re.escape(term) + r"s?\b", lower)}
 
 
@@ -100,12 +100,13 @@ def make_quiz(text: str, count: int = 3) -> list[dict[str, str]]:
     return prompts
 
 
-def report(text: str) -> dict:
+def report(text: str, custom_glossary: dict[str, str] | None = None) -> dict:
     return {
         "warning": "StudyLens selects exact source passages with keyword rules. It does not verify claims, infer causality, or produce AI-generated summaries.",
         "characters": len(text),
         "keywords": [{"term": term, "count": n} for term, n in keywords(text)],
-        "glossary": glossary_matches(text),
+        "glossary": glossary_matches(text, custom_glossary),
+        **({"glossary_warning": "Custom definitions are user-generated and not scientifically verified."} if custom_glossary else {}),
         "passages": [p.as_dict() for p in extract_passages(text)],
         "questions": make_quiz(text),
     }
