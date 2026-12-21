@@ -103,3 +103,7 @@ Bug reports, accessible-design feedback, tests for messy scientific prose, and c
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Custom scientific glossary
+
+Supply an optional local JSON glossary with `--glossary examples/glossary.json`, or use the glossary uploader in the local UI. See [custom glossary instructions](docs/GLOSSARY.md). User definitions are not scientifically verified.
