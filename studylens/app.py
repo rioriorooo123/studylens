@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 from studylens.cli import read_document
 from studylens.core import report
+from studylens.glossary import parse_glossary
 from pathlib import Path
 import tempfile
 
@@ -11,6 +12,14 @@ st.title("🔬 StudyLens")
 st.caption("Read scientific text without losing the evidence trail. Runs locally; no API key required.")
 st.warning("Beta: passage highlighting is keyword-based, not an AI literature review. Check every quoted passage in its original context.")
 uploaded = st.file_uploader("Upload a paper", type=["txt", "md", "pdf"])
+glossary_file = st.file_uploader("Optional local JSON glossary", type=["json"])
+custom = None
+if glossary_file is not None:
+    try:
+        custom = parse_glossary(glossary_file.getvalue().decode("utf-8"))
+    except ValueError as exc:
+        st.error(f"Glossary: {exc}")
+        st.stop()
 text = st.text_area("Or paste text", height=180)
 if uploaded is not None:
     suffix = Path(uploaded.name).suffix.lower()
@@ -23,12 +32,14 @@ if uploaded is not None:
             st.error(str(exc))
             st.stop()
 if text.strip():
-    output = report(text)
+    output = report(text, custom)
+    if "glossary_warning" in output:
+        st.warning(output["glossary_warning"])
     st.subheader("Terms in this document")
     if output["glossary"]:
         for term, meaning in output["glossary"].items():
             with st.expander(term):
-                st.write(meaning)
+                st.text(meaning)
     else:
         st.write("No glossary matches in this sample.")
     st.subheader("Exact passages to examine")
