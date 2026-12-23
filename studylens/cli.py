@@ -3,11 +3,11 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from .core import report
+from .core import PdfDocument, report
 from .glossary import load_glossary
 
 
-def read_document(path: Path) -> str:
+def read_document(path: Path) -> str | PdfDocument:
     if path.suffix.lower() in {".txt", ".md"}:
         return path.read_text(encoding="utf-8")
     if path.suffix.lower() == ".pdf":
@@ -16,7 +16,9 @@ def read_document(path: Path) -> str:
         except ImportError as exc:
             raise RuntimeError('PDF support is optional: install with pip install "studylens-reader[pdf]"') from exc
         with fitz.open(path) as doc:
-            return "\n".join(page.get_text(sort=True) for page in doc)
+            if not doc.is_pdf:
+                raise ValueError("Expected a PDF document")
+            return PdfDocument(tuple(page.get_text(sort=True) for page in doc))
     raise ValueError("Supported file types: .txt, .md, .pdf")
 
 

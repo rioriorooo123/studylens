@@ -54,6 +54,6 @@ Choose a TXT, Markdown or text-based PDF file, or paste a paragraph, then inspec
 
 ## What this demo does **not** prove
 
-Keyword labels may be wrong. The program cannot assess study design, verify scientific claims, distinguish an observational result from causation, synthesize papers, or extract reliable page numbers from PDFs. The prototype does not yet generate new explanations or audio. Those belong on the roadmap.
+Keyword labels may be wrong. The program cannot assess study design, verify scientific claims, distinguish an observational result from causation, or synthesize papers. PDF references count physical pages from 1 and may differ from printed labels. The prototype does not yet generate new explanations or audio. Those belong on the roadmap.
 
 If you want to help improve it, see [Contributing](../CONTRIBUTING.md) and the [open issues](https://github.com/rioriorooo123/studylens/issues).

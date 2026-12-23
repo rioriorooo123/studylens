@@ -2,7 +2,7 @@
 from __future__ import annotations
 import streamlit as st
 from studylens.cli import read_document
-from studylens.core import report
+from studylens.core import PdfDocument, report
 from studylens.glossary import parse_glossary
 from pathlib import Path
 import tempfile
@@ -31,7 +31,7 @@ if uploaded is not None:
         except (OSError, ValueError, RuntimeError) as exc:
             st.error(str(exc))
             st.stop()
-if text.strip():
+if (text.text if isinstance(text, PdfDocument) else text).strip():
     output = report(text, custom)
     if "glossary_warning" in output:
         st.warning(output["glossary_warning"])
@@ -44,12 +44,20 @@ if text.strip():
         st.write("No glossary matches in this sample.")
     st.subheader("Exact passages to examine")
     for p in output["passages"]:
-        st.markdown(f"**{p['category'].title()}** — characters {p['start']}–{p['end']}")
-        st.info(p["quote"])
+        page = f"PDF page {p['page']} · " if "page" in p else ""
+        st.markdown(f"**{p['category'].title()}** — {page}characters {p['start']}–{p['end']}")
+        if page:
+            st.text(p["quote"])
+        else:
+            st.info(p["quote"])
     st.subheader("Recall prompts")
     for item in output["questions"]:
         st.write(item["question"])
-        st.caption("Source: " + item["source_quote"])
+        if "source_page" in item:
+            st.caption(f"Source — PDF page {item['source_page']}")
+            st.text(item["source_quote"])
+        else:
+            st.caption("Source: " + item["source_quote"])
     st.download_button("Download analysis JSON", data=__import__("json").dumps(output, indent=2), file_name="studylens-report.json", mime="application/json")
 else:
     st.info("Upload a file or paste sample text to begin.")

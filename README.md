@@ -80,6 +80,14 @@ If you only need TXT/Markdown command-line analysis, `pip install -e .` works wi
 | PDF import | Extracts selectable text with PyMuPDF | Scanned PDFs need OCR, which isn't included |
 | Character offsets | Locates quotes within extracted source text | These are **not** PDF page coordinates |
 
+## PDF citations
+
+PDF passages include `page` and recall prompts include `source_page`. Both count physical pages from 1, including blank pages. Printed labels can differ. Open that page in the original file to check the quote. StudyLens keeps each excerpt on one page and skips pages without selectable text.
+
+Offsets still refer to the full extracted text, with one newline between pages and an exclusive end index. TXT, Markdown and pasted text keep their original JSON fields. Python callers of `read_document` receive a `PdfDocument` for PDFs. Pass it directly to `report` to retain citations. Its `.text` property gives the combined string without provenance.
+
+Regenerate the fictional test PDF offline with `python tests/fixtures/generate.py` using the PDF extra.
+
 ## Privacy
 
 The application is designed to process documents locally without sending them to a hosted AI model. The optional dependencies may still need to be installed from package indexes. Uploads in the Streamlit interface are temporarily written for extraction and then removed. Do **not** upload personal, confidential, or copyrighted full papers to public GitHub issues.
@@ -88,7 +96,7 @@ No private conversations, personal AI assistant configuration, medical records, 
 
 ## Roadmap
 
-- [ ] More reliable PDF segmentation with page-level source references.
+- [x] Page-level references for selectable PDF text.
 - [ ] User-editable glossaries and adjustable reading difficulty.
 - [ ] Optional **offline** explanations with explicit quotations and citation checks.
 - [ ] Keyboard-first navigation, accessibility improvements and optional read-aloud.
