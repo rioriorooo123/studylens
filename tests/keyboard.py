@@ -15,9 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = "http://127.0.0.1:8574"
 
 
+def allow_speech(page):
+    # Leave time for AT-SPI events before the next key changes focus.
+    if "--orca" in sys.argv:
+        page.wait_for_timeout(1200)
+
+
 def tab_to(page, target, key="Tab"):
     for _ in range(30):
         page.keyboard.press(key)
+        if "--orca" in sys.argv:
+            page.wait_for_timeout(350)
         if target.evaluate("el => el === document.activeElement"):
             return
     raise AssertionError(f"Could not reach {target} with {key}")
@@ -34,10 +42,12 @@ def check(page):
         region = page.get_by_role("region", name=name)
         expect(region).to_be_visible()
     tab_to(page, box)
+    allow_speech(page)
     page.keyboard.insert_text("We observed microglia.")
     page.keyboard.press("Tab")
     expect(page.locator('[role="status"]').filter(has_text="Analysis ready")).to_be_visible()
     print(page.locator("body").aria_snapshot(), flush=True)
+    allow_speech(page)
     assert page.evaluate("document.activeElement !== document.body"), "Lost focus after paste"
     expected = ["StudyLens", "Choose a document", "Analysis", "Terms in this document",
                 "Exact passages to examine", "Recall prompts"]
@@ -63,6 +73,20 @@ def check(page):
     page.keyboard.press("Tab")
     expect(page.get_by_text("No recall prompts for this text.")).to_be_visible()
     expect(page.locator('[role="status"]').filter(has_text="Passages: 0")).to_be_visible()
+
+    # Choose a synthetic file through Playwright, leaving the native dialog
+    # itself and its focus return for a human tester.
+    glossary = page.get_by_role("region", name="Optional local JSON glossary")
+    tab_to(page, glossary.get_by_role("button", name="Upload", exact=True), "Shift+Tab")
+    with page.expect_file_chooser(timeout=5000) as chooser:
+        page.keyboard.press("Enter")
+    chooser.value.set_files({"name": "bad.json", "mimeType": "application/json",
+                             "buffer": b'{"microglia": 1}'})
+    expect(page.get_by_role("alert").filter(has_text="Invalid glossary file")).to_be_visible()
+    expect(box).to_have_value("A plain sentence.")
+    expect(download).to_have_count(0)
+    allow_speech(page)
+    print(glossary.aria_snapshot(), flush=True)
 
 
 def main():

@@ -35,8 +35,7 @@ if glossary_file is not None:
     try:
         custom = parse_glossary(glossary_file.getvalue().decode("utf-8"))
     except ValueError as exc:
-        announce("Glossary error. Remove or replace the JSON glossary to continue.")
-        st.error("Invalid glossary file.")
+        st.error("Invalid glossary file. Remove or replace the JSON glossary to continue.")
         st.text(str(exc))
         st.stop()
 
@@ -49,8 +48,7 @@ if uploaded is not None:
             file.write_bytes(uploaded.getvalue())
             source = read_document(file)
     except (OSError, ValueError, RuntimeError) as exc:
-        announce("Paper error. Remove or replace the uploaded paper to continue.")
-        st.error("Could not read the paper.")
+        st.error("Could not read the paper. Remove or replace the uploaded paper to continue.")
         st.text(str(exc))
         st.stop()
 

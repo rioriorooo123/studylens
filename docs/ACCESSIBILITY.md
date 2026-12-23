@@ -40,3 +40,17 @@ Copy this record for each environment and include any workaround or blocker:
 Date / commit / OS / browser version / Streamlit version / screen reader and version or off
 Check / keys / expected / actual speech and focus / Pass, Fail or Untested / limitations
 ```
+
+## Automated checks and limitations
+
+Run `python -m pytest` for the UI and report tests. For the browser check,
+install Playwright 1.49+ and its Chromium browser during setup with
+`python -m pip install "playwright>=1.49"` and `python -m playwright install chromium`.
+Then run `python tests/keyboard.py` offline. It starts and stops its own local
+Streamlit server on port 8574 and blocks external browser HTTP requests.
+
+The two file pickers have distinct region names, but Streamlit's inner buttons
+both say “Upload”. Read the enclosing region to distinguish them. The automated
+check uses a synthetic file selection. Native file-picker navigation, visual
+focus contrast, grayscale, and real-device usability require manual checks.
+Updates with identical counts may produce identical status text.
