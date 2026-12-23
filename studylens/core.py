@@ -34,14 +34,28 @@ GLOSSARY = {
 
 
 @dataclass(frozen=True)
+class PdfDocument:
+    """One extracted string per physical page, including blank pages."""
+    pages: tuple[str, ...]
+
+    @property
+    def text(self) -> str:
+        return "\n".join(self.pages)
+
+
+@dataclass(frozen=True)
 class Passage:
     category: str
     quote: str
     start: int
     end: int
+    page: int | None = None
 
     def as_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        if self.page is None:
+            del data["page"]
+        return data
 
 
 def sentences(text: str) -> list[tuple[str, int, int]]:
@@ -58,16 +72,30 @@ def sentences(text: str) -> list[tuple[str, int, int]]:
     return extracted
 
 
-def extract_passages(text: str, per_category: int = 3) -> list[Passage]:
+def _located_sentences(source: str | PdfDocument):
+    if isinstance(source, str):
+        for quote, start, end in sentences(source):
+            yield quote, start, end, None
+        return
+
+    offset = 0
+    for number, page_text in enumerate(source.pages, start=1):
+        for quote, start, end in sentences(page_text):
+            yield quote, offset + start, offset + end, number
+        offset += len(page_text) + 1  # newline between pages in PdfDocument.text
+
+
+def extract_passages(text: str | PdfDocument, per_category: int = 3) -> list[Passage]:
     if per_category < 1:
         raise ValueError("per_category must be positive")
+    candidates = list(_located_sentences(text))
     found = []
     for category, cues in SIGNAL_TERMS.items():
         count = 0
-        for sentence, start, end in sentences(text):
+        for sentence, start, end, page in candidates:
             lower = sentence.casefold()
             if any(re.search(r"\b" + re.escape(cue) + r"\b", lower) for cue in cues):
-                found.append(Passage(category, sentence, start, end))
+                found.append(Passage(category, sentence, start, end, page))
                 count += 1
                 if count >= per_category:
                     break
@@ -87,26 +115,39 @@ def keywords(text: str, count: int = 10) -> list[tuple[str, int]]:
     return Counter(word for word in tokens if word not in STOPWORDS).most_common(count)
 
 
-def make_quiz(text: str, count: int = 3) -> list[dict[str, str]]:
+def make_quiz(text: str | PdfDocument, count: int = 3) -> list[dict[str, str | int]]:
     """Create open-ended recall prompts, never invent an answer key."""
     if count < 0:
         raise ValueError("count cannot be negative")
+    return _quiz_from_passages(extract_passages(text), count)
+
+
+def _quiz_from_passages(passages: list[Passage], count: int = 3) -> list[dict[str, str | int]]:
     prompts = []
-    for passage in extract_passages(text):
+    for passage in passages:
         if passage.category in ("methods", "findings", "limitations"):
-            prompts.append({"question": f"In your own words, what does this {passage.category} passage say?", "source_quote": passage.quote})
+            prompt: dict[str, str | int] = {
+                "question": f"In your own words, what does this {passage.category} passage say?",
+                "source_quote": passage.quote,
+            }
+            if passage.page is not None:
+                prompt["source_page"] = passage.page
+            prompts.append(prompt)
         if len(prompts) >= count:
             break
     return prompts
 
 
-def report(text: str, custom_glossary: dict[str, str] | None = None) -> dict:
+def report(text: str | PdfDocument, custom_glossary: dict[str, str] | None = None) -> dict:
+    passages = extract_passages(text)
+    if isinstance(text, PdfDocument):
+        text = text.text
     return {
         "warning": "StudyLens selects exact source passages with keyword rules. It does not verify claims, infer causality, or produce AI-generated summaries.",
         "characters": len(text),
         "keywords": [{"term": term, "count": n} for term, n in keywords(text)],
         "glossary": glossary_matches(text, custom_glossary),
         **({"glossary_warning": "Custom definitions are user-generated and not scientifically verified."} if custom_glossary else {}),
-        "passages": [p.as_dict() for p in extract_passages(text)],
-        "questions": make_quiz(text),
+        "passages": [p.as_dict() for p in passages],
+        "questions": _quiz_from_passages(passages),
     }

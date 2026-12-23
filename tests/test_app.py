@@ -31,3 +31,17 @@ def test_no_glossary_matches():
     app.text_area[0].set_value("A plain sentence.").run()
     assert not app.exception
     assert any("No glossary matches" in item.value for item in app.markdown)
+
+
+def test_pdf_citations(monkeypatch):
+    from io import BytesIO
+    import streamlit as st
+
+    pdf = BytesIO((APP.parents[1] / "tests" / "fixtures" / "cards.pdf").read_bytes())
+    pdf.name = "cards.pdf"
+    monkeypatch.setattr(st, "file_uploader", lambda label, **kw: pdf if label == "Upload a paper" else None)
+    app = AppTest.from_file(str(APP)).run()
+    assert not app.exception
+    assert any("PDF page 3" in item.value for item in app.markdown)
+    assert any("Source — PDF page 3" in item.value for item in app.caption)
+    assert sum(item.value == "We observed two stars." for item in app.text) == 4
