@@ -17,4 +17,6 @@ trap cleanup EXIT
 sleep 4
 kill -0 "$reader"
 python tests/keyboard.py --orca
-grep -qi "SPEECH OUTPUT: .*StudyLens" "$log"
+# Page-load timing can skip the window title. Check actual controls instead.
+grep -qi "SPEECH OUTPUT: .*Or paste text" "$log"
+grep -qi "SPEECH OUTPUT: .*Invalid glossary file" "$log"

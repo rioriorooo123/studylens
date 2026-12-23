@@ -54,3 +54,35 @@ both say “Upload”. Read the enclosing region to distinguish them. The automa
 check uses a synthetic file selection. Native file-picker navigation, visual
 focus contrast, grayscale, and real-device usability require manual checks.
 Updates with identical counts may produce identical status text.
+
+## Recorded audit
+
+[Keyboard and Orca run](https://github.com/rioriorooo123/studylens/actions/runs/51210611336)
+on December 22, 2026 (US Eastern), commit `3d10d1f`, Ubuntu 26.04.1 LTS,
+Python 3.12, Streamlit 1.69.0, Chromium 161.0.8219.4 and Orca 50.3
+with AT-SPI 2.60.4. Playwright sent keys first in headless Chromium,
+then in a virtual desktop with Orca. Evidence comes from browser assertions
+and Orca's speech output log. No human listening session was performed.
+
+| Check | Recorded result |
+| --- | --- |
+| Heading sequence | Passed. The browser exposed one level 1 title, two level 2 headings and three level 3 result headings in reading order. |
+| Keyboard | Passed. Tab reached the paste box. Tab after input triggered analysis without focus dropping to the page body. Enter opened microglia, Space closed it, Enter downloaded valid JSON, and Shift+Tab returned to the paste box. |
+| Speech | Orca reported the beta warning, expanded and collapsed states, the term name and download completion. |
+| Analysis updates | The browser exposed counts in a polite status region. The first Orca log did not confirm automatic speech for the new counts. Navigate to Analysis to read them. |
+| Other environments | Windows Narrator, NVDA and macOS VoiceOver remain untested. |
+
+To reproduce the speech check, follow the [keyboard workflow](../.github/workflows/keyboard.yml)
+in a disposable Ubuntu desktop with Orca, Xvfb and D-Bus installed. Run
+`dbus-run-session -- xvfb-run -a bash tests/orca.sh`. Use only the supplied
+synthetic inputs. The runner enables desktop accessibility and temporarily
+logs screen-reader output. Review the speech lines separately from the
+browser assertions. A passing run alone cannot confirm every announcement.
+
+In a [second pass](https://github.com/rioriorooo123/studylens/actions/runs/51211002325)
+with longer pauses, Orca identified both upload regions, the paste box,
+the download button and the invalid glossary recovery instructions. The
+run failed its final check for speech of the window title, which depended
+on page-load timing. The automated test now checks speech of the paste
+control and glossary error instead. The results summary uses Streamlit's
+native status message. Verify automatic speech separately on each platform.

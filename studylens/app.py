@@ -12,11 +12,6 @@ from studylens.core import PdfDocument, report
 from studylens.glossary import parse_glossary
 
 
-def announce(message: str) -> None:
-    # Only fixed messages and numeric counts belong in this live region.
-    st.html(f'<p role="status" aria-live="polite" aria-atomic="true">{message}</p>')
-
-
 st.set_page_config(page_title="StudyLens", page_icon="🔬", layout="wide")
 st.title("StudyLens")
 st.caption("Read scientific text locally. No API key required.")
@@ -54,16 +49,15 @@ if uploaded is not None:
 
 if not (source.text if isinstance(source, PdfDocument) else source).strip():
     if uploaded is not None:
-        announce("No readable text. Try a file with selectable text or remove it and paste text.")
+        st.info("No readable text. Try a file with selectable text or remove it and paste text.")
     else:
-        announce("Waiting for input.")
-        st.info("Upload a file or paste sample text to begin.")
+        st.info("Waiting for input. Upload a file or paste sample text to begin.")
     st.stop()
 
 output = report(source, custom)
 origin = "uploaded paper" if uploaded is not None else "pasted text"
-announce(f"Analysis ready for {origin}. Glossary terms: {len(output['glossary'])}. "
-         f"Passages: {len(output['passages'])}. Recall prompts: {len(output['questions'])}.")
+st.info(f"Analysis ready for {origin}. Glossary terms: {len(output['glossary'])}. "
+        f"Passages: {len(output['passages'])}. Recall prompts: {len(output['questions'])}.")
 if "glossary_warning" in output:
     st.warning("Glossary warning — " + output["glossary_warning"])
 

@@ -87,6 +87,13 @@ def check(page):
     expect(download).to_have_count(0)
     allow_speech(page)
     print(glossary.aria_snapshot(), flush=True)
+    remove = glossary.get_by_role("button", name="Remove bad.json")
+    if not remove.evaluate("el => el === document.activeElement"):
+        tab_to(page, remove)
+    page.keyboard.press("Space")
+    expect(download).to_be_visible()
+    expect(box).to_have_value("A plain sentence.")
+    expect(page.get_by_text("No recall prompts for this text.")).to_be_visible()
 
 
 def main():
