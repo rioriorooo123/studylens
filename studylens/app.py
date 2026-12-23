@@ -1,63 +1,89 @@
 """Optional local Streamlit interface: python -m streamlit run studylens/app.py."""
 from __future__ import annotations
-import streamlit as st
-from studylens.cli import read_document
-from studylens.core import PdfDocument, report
-from studylens.glossary import parse_glossary
+
+import json
 from pathlib import Path
 import tempfile
 
+import streamlit as st
+
+from studylens.cli import read_document
+from studylens.core import PdfDocument, report
+from studylens.glossary import parse_glossary
+
+
 st.set_page_config(page_title="StudyLens", page_icon="🔬", layout="wide")
-st.title("🔬 StudyLens")
-st.caption("Read scientific text without losing the evidence trail. Runs locally; no API key required.")
-st.warning("Beta: passage highlighting is keyword-based, not an AI literature review. Check every quoted passage in its original context.")
+st.title("StudyLens")
+st.caption("Read scientific text locally. No API key required.")
+st.warning("Beta warning — Keyword matches can be wrong. Check each quote in its original context.")
+st.header("Choose a document")
+st.write("Upload a paper or paste text. Remove the uploaded paper to use pasted text.")
 uploaded = st.file_uploader("Upload a paper", type=["txt", "md", "pdf"])
 glossary_file = st.file_uploader("Optional local JSON glossary", type=["json"])
+pasted = st.text_area("Or paste text", height=180)
+st.caption("Move out of the text box to apply changes. Results follow under Analysis.")
+
+# Keep every input mounted on errors so readers can correct an upload in place.
+st.header("Analysis")
 custom = None
 if glossary_file is not None:
     try:
         custom = parse_glossary(glossary_file.getvalue().decode("utf-8"))
     except ValueError as exc:
-        st.error(f"Glossary: {exc}")
+        st.error("Invalid glossary file. Remove or replace the JSON glossary to continue.")
+        st.text(str(exc))
         st.stop()
-text = st.text_area("Or paste text", height=180)
+
+source = pasted
 if uploaded is not None:
     suffix = Path(uploaded.name).suffix.lower()
-    with tempfile.TemporaryDirectory() as directory:
-        file = Path(directory) / ("uploaded" + suffix)
-        file.write_bytes(uploaded.getvalue())
-        try:
-            text = read_document(file)
-        except (OSError, ValueError, RuntimeError) as exc:
-            st.error(str(exc))
-            st.stop()
-if (text.text if isinstance(text, PdfDocument) else text).strip():
-    output = report(text, custom)
-    if "glossary_warning" in output:
-        st.warning(output["glossary_warning"])
-    st.subheader("Terms in this document")
-    if output["glossary"]:
-        for term, meaning in output["glossary"].items():
-            with st.expander(term):
-                st.text(meaning)
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / ("uploaded" + suffix)
+            file.write_bytes(uploaded.getvalue())
+            source = read_document(file)
+    except (OSError, ValueError, RuntimeError) as exc:
+        st.error("Could not read the paper. Remove or replace the uploaded paper to continue.")
+        st.text(str(exc))
+        st.stop()
+
+if not (source.text if isinstance(source, PdfDocument) else source).strip():
+    if uploaded is not None:
+        st.info("No readable text. Try a file with selectable text or remove it and paste text.")
     else:
-        st.write("No glossary matches in this sample.")
-    st.subheader("Exact passages to examine")
-    for p in output["passages"]:
-        page = f"PDF page {p['page']} · " if "page" in p else ""
-        st.markdown(f"**{p['category'].title()}** — {page}characters {p['start']}–{p['end']}")
-        if page:
-            st.text(p["quote"])
-        else:
-            st.info(p["quote"])
-    st.subheader("Recall prompts")
-    for item in output["questions"]:
-        st.write(item["question"])
-        if "source_page" in item:
-            st.caption(f"Source — PDF page {item['source_page']}")
-            st.text(item["source_quote"])
-        else:
-            st.caption("Source: " + item["source_quote"])
-    st.download_button("Download analysis JSON", data=__import__("json").dumps(output, indent=2), file_name="studylens-report.json", mime="application/json")
+        st.info("Waiting for input. Upload a file or paste sample text to begin.")
+    st.stop()
+
+output = report(source, custom)
+origin = "uploaded paper" if uploaded is not None else "pasted text"
+st.info(f"Analysis ready for {origin}. Glossary terms: {len(output['glossary'])}. "
+        f"Passages: {len(output['passages'])}. Recall prompts: {len(output['questions'])}.")
+if "glossary_warning" in output:
+    st.warning("Glossary warning — " + output["glossary_warning"])
+
+st.subheader("Terms in this document")
+if output["glossary"]:
+    for term, meaning in output["glossary"].items():
+        with st.expander(term):
+            st.text(meaning)
 else:
-    st.info("Upload a file or paste sample text to begin.")
+    st.write("No glossary matches in this sample.")
+
+st.subheader("Exact passages to examine")
+if not output["passages"]:
+    st.write("No passages matched the keyword rules.")
+for p in output["passages"]:
+    page = f"PDF page {p['page']} · " if "page" in p else ""
+    st.markdown(f"**{p['category'].title()}** — {page}characters {p['start']}–{p['end']}")
+    st.text(p["quote"])
+
+st.subheader("Recall prompts")
+if not output["questions"]:
+    st.write("No recall prompts for this text.")
+for item in output["questions"]:
+    st.write(item["question"])
+    st.caption(f"Source — PDF page {item['source_page']}" if "source_page" in item else "Source")
+    st.text(item["source_quote"])
+
+st.download_button("Download analysis JSON", data=json.dumps(output, indent=2),
+                   file_name="studylens-report.json", mime="application/json")
