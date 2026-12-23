@@ -73,7 +73,7 @@ and Orca's speech output log. No human listening session was performed.
 | Other environments | Windows Narrator, NVDA and macOS VoiceOver remain untested. |
 
 To reproduce the speech check, follow the [keyboard workflow](../.github/workflows/keyboard.yml)
-in a disposable Ubuntu desktop with Orca, Xvfb and D-Bus installed. Run
+in a disposable Ubuntu desktop with Orca, Xvfb, Openbox and D-Bus installed. Run
 `dbus-run-session -- xvfb-run -a bash tests/orca.sh`. Use only the supplied
 synthetic inputs. The runner enables desktop accessibility and temporarily
 logs screen-reader output. Review the speech lines separately from the
@@ -83,6 +83,12 @@ In a [second pass](https://github.com/rioriorooo123/studylens/actions/runs/51211
 with longer pauses, Orca identified both upload regions, the paste box,
 the download button and the invalid glossary recovery instructions. The
 run failed its final check for speech of the window title, which depended
-on page-load timing. The automated test now checks speech of the paste
-control and glossary error instead. The results summary uses Streamlit's
-native status message. Verify automatic speech separately on each platform.
+on page-load timing. The [native status run](https://github.com/rioriorooo123/studylens/actions/runs/51211407751)
+on `95fba85` recorded the analysis counts, paste label and error recovery
+instructions. Space removed the bad file and restored the results. A
+[parallel run](https://github.com/rioriorooo123/studylens/actions/runs/51211440930)
+on the same code announced the counts but missed focus labels and the error.
+Treat that speech as intermittent. Use the Analysis heading to check for
+errors if speech stops. The workflow now starts a window manager for focus,
+requires the analysis announcement and reports missing paste or error
+speech as warnings for manual review.
