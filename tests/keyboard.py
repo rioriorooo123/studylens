@@ -30,6 +30,9 @@ def check(page):
     status = page.locator('[role="status"]').filter(has_text="Waiting for input")
     expect(status).to_be_visible()
     print(page.locator("body").aria_snapshot(), flush=True)
+    for name in ("Upload a paper", "Optional local JSON glossary"):
+        region = page.get_by_role("region", name=name)
+        expect(region).to_be_visible()
     tab_to(page, box)
     page.keyboard.insert_text("We observed microglia.")
     page.keyboard.press("Tab")
@@ -80,7 +83,9 @@ def main():
         else:
             raise TimeoutError("Streamlit did not start")
         with sync_playwright() as pw:
-            browser = pw.chromium.launch()
+            reader = "--orca" in sys.argv
+            browser = pw.chromium.launch(headless=not reader, args=["--force-renderer-accessibility"],
+                                         slow_mo=300 if reader else 0)
             print(platform.platform(), browser.version, streamlit.__version__, flush=True)
             page = browser.new_page()
             page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(URL + "/") else r.abort())

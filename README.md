@@ -88,6 +88,10 @@ Offsets still refer to the full extracted text, with one newline between pages a
 
 Regenerate the fictional test PDF offline with `python tests/fixtures/generate.py` using the PDF extra.
 
+## Accessibility
+
+See the [offline keyboard and screen-reader checklist](docs/ACCESSIBILITY.md) for tested interactions, limitations and steps to repeat the audit.
+
 ## Privacy
 
 The application is designed to process documents locally without sending them to a hosted AI model. The optional dependencies may still need to be installed from package indexes. Uploads in the Streamlit interface are temporarily written for extraction and then removed. Do **not** upload personal, confidential, or copyrighted full papers to public GitHub issues.
